@@ -189,7 +189,7 @@ Leader is space. `<leader>sk` lists the live, complete set.
 | Key | Action |
 | --- | --- |
 | `<leader>td` | cycle diagnostic display: float → inline → cursor line → off |
-| `<leader>tD` | diagnostics on/off, gutter signs included |
+| `<leader>tD` | diagnostics on/off, gutter signs and the float included |
 | `<leader>ts` | completion popup, ghost text and signature help on/off |
 | `<leader>tf` | format on save |
 | `<leader>th` | inlay hints |
@@ -216,11 +216,24 @@ frame already spells out, so the formatter returns `nil` for it and the
 numbering prefix is dropped, which keeps the carets lined up with the code.
 
 `<leader>rD` still has its own job: it cycles to the next diagnostic anywhere
-in the file, whereas the float only reacts to what is under the cursor. The
-float triggers on `CursorHold`, so `updatetime` in `lua/options.lua` (250 ms)
-is the delay before it appears, and it uses `scope = "cursor"` — the cursor has
-to sit inside the diagnostic's range, not merely somewhere on the line. Change
-that to `"line"` for the looser behaviour.
+in the file, whereas the float only reacts to the line you are on. The float
+triggers on `CursorHold`, so `updatetime` in `lua/options.lua` (250 ms) is the
+delay before it appears.
+
+`<leader>tD` tears the handler down as well as hiding the signs.
+`vim.diagnostic.enable(false)` only stops the decorations being drawn —
+`vim.diagnostic.get()` still returns everything — so the window would otherwise
+keep appearing over diagnostics you had just switched off. The level is
+re-applied on both edges of that toggle, and the handler re-checks per buffer
+before opening anything.
+
+`scope = "line"` in that handler is load bearing rather than a preference.
+`open_float` collects its own diagnostics, and the set used to decide the
+filtering has to be the same one. With `"cursor"` it was not: a line can hold a
+cargo frame starting at column 5 and a follow-up hint starting at column 1, so
+resting on the hint meant the filter discarded everything `open_float` had
+found and `nvim_open_win` was handed a zero-width window. A pre-flight count
+guards the same failure from any other direction.
 
 ## 🔧 Maintenance
 

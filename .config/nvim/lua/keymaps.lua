@@ -127,10 +127,37 @@ end, { desc = "Inlay hints" })
 local ANSI = "\27%[[%d;]*%a"
 
 -- Returns the cargo-rendered text for a diagnostic, or nil if it has none.
+-- Also nil when stripping leaves nothing behind, so an all-escape-codes
+-- payload cannot turn into an empty window.
 local function rendered_of(diag)
   local rendered = vim.tbl_get(diag, "user_data", "lsp", "data", "rendered")
-  if type(rendered) == "string" and rendered ~= "" then
-    return (rendered:gsub(ANSI, ""):gsub("%s+$", ""))
+  if type(rendered) ~= "string" then
+    return nil
+  end
+  local cleaned = rendered:gsub(ANSI, ""):gsub("%s+$", "")
+  if cleaned == "" then
+    return nil
+  end
+  return cleaned
+end
+
+-- The text a diagnostic contributes to the window, or nil to leave it out.
+-- Pure, so the pre-flight count below and open_float's own formatting can
+-- never disagree.
+local function text_of(diag, has_rendered)
+  local rendered = rendered_of(diag)
+  if rendered then
+    return rendered
+  end
+  -- rust-analyzer emits its suggested fix as a separate diagnostic
+  -- ("remove the whole `use` item"), which the cargo frame already spells
+  -- out. Drop it, but only when a frame is actually being shown.
+  if has_rendered then
+    return nil
+  end
+  local message = diag.message
+  if type(message) == "string" and message ~= "" then
+    return message
   end
   return nil
 end
@@ -149,26 +176,53 @@ local function set_float_on_hover(enabled)
       -- signature help, or the previous diagnostic float -- do nothing. The
       -- diagnostic float closes itself on CursorMoved, so the next time the
       -- cursor comes to rest there is nothing in the way.
+      -- vim.diagnostic.enable(false) only stops the decorations being drawn;
+      -- vim.diagnostic.get() still returns everything. Without this check the
+      -- window keeps appearing after <leader>tD. Asking per buffer also covers
+      -- a buffer that had diagnostics switched off on its own.
+      if not vim.diagnostic.is_enabled({ bufnr = 0 }) then
+        return
+      end
+
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         if vim.api.nvim_win_get_config(win).relative ~= "" then
           return
         end
       end
 
+      -- scope = "line" is load bearing, not a preference. open_float collects
+      -- its own diagnostics, and the set below has to be the same one, or the
+      -- filter can discard everything open_float found and hand
+      -- nvim_open_win a zero-width window ("Invalid 'width'"). With "line"
+      -- this set is a subset of what open_float sees; with "cursor" it was
+      -- neither, which is exactly how that error happened.
       local lnum = vim.api.nvim_win_get_cursor(0)[1] - 1
+      local diags = vim.diagnostic.get(0, { lnum = lnum })
+      if #diags == 0 then
+        return
+      end
+
       local has_rendered = false
-      for _, diag in ipairs(vim.diagnostic.get(0, { lnum = lnum })) do
+      for _, diag in ipairs(diags) do
         if rendered_of(diag) then
           has_rendered = true
           break
         end
       end
 
+      -- Pre-flight: if nothing survives the filter there is no window to open.
+      local shown = 0
+      for _, diag in ipairs(diags) do
+        if text_of(diag, has_rendered) then
+          shown = shown + 1
+        end
+      end
+      if shown == 0 then
+        return
+      end
+
       local opts = {
-        -- "cursor" means the cursor has to sit inside the diagnostic's range,
-        -- not merely somewhere on the line. Change to "line" if you want the
-        -- window whenever the line has a problem anywhere.
-        scope = "cursor",
+        scope = "line",
         focus = false, -- do not jump into the window
         border = vim.g.ui_border,
         max_width = 100, -- cargo frames are wider than a hover
@@ -176,17 +230,7 @@ local function set_float_on_hover(enabled)
         header = "",
         source = "if_many",
         format = function(diag)
-          local rendered = rendered_of(diag)
-          if rendered then
-            return rendered
-          end
-          -- rust-analyzer emits its suggested fix as a separate diagnostic
-          -- ("remove the whole `use` item"), which the cargo frame above
-          -- already spells out. Returning nil drops it from the window.
-          if has_rendered then
-            return nil
-          end
-          return diag.message
+          return text_of(diag, has_rendered)
         end,
       }
 
@@ -213,7 +257,9 @@ local function apply_diag_level()
     virtual_text = level == "inline" and { spacing = 2, prefix = "\u{25CF}" } or false,
     virtual_lines = level == "cursor" and { current_line = true } or false,
   })
-  set_float_on_hover(level == "float")
+  -- Never leave the handler installed while diagnostics are off, so the two
+  -- switches cannot contradict each other.
+  set_float_on_hover(level == "float" and vim.diagnostic.is_enabled())
 end
 
 apply_diag_level() -- silent on startup
@@ -228,6 +274,9 @@ end, { desc = "Cycle diagnostic display" })
 map("n", "<leader>tD", function()
   local on = vim.diagnostic.is_enabled()
   vim.diagnostic.enable(not on)
+  -- Re-run the level so the CursorHold handler is installed or torn down to
+  -- match. One code path for both directions.
+  apply_diag_level()
   vim.notify("Diagnostics " .. (on and "off" or "on"))
 end, { desc = "Diagnostics on/off" })
 
