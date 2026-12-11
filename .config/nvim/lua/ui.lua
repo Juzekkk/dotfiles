@@ -60,6 +60,28 @@ require("mini.icons").setup()
 MiniIcons.mock_nvim_web_devicons()
 
 --------------------------------------------------------------------------------
+-- Animated cursor
+--------------------------------------------------------------------------------
+-- The repo's "Faster smear" preset, copied from its README. The comments are
+-- the plugin's own defaults, so you can see what each value is moving away
+-- from. Higher stiffness and damping mean the smear catches up sooner and
+-- overshoots less; distance_stop_animating ends the animation earlier.
+--
+-- Toggle at runtime with :SmearCursorToggle.
+require("smear_cursor").setup({
+  --                                        default  range
+  stiffness = 0.6, --                       0.6      [0, 1]
+  trailing_stiffness = 0.45, --             0.45     [0, 1]
+  stiffness_insert_mode = 0.5, --           0.5      [0, 1]
+  trailing_stiffness_insert_mode = 0.5, --  0.5      [0, 1]
+  damping = 0.85, --                        0.85     [0, 1]
+  damping_insert_mode = 0.9, --             0.9      [0, 1]
+  distance_stop_animating = 0.1, --         0.1      > 0
+  -- If the smear looks choppy, shorten the gap between redraws:
+  -- time_interval = 7, --                  17       milliseconds
+})
+
+--------------------------------------------------------------------------------
 -- Treesitter (main branch)
 --------------------------------------------------------------------------------
 -- The rewritten plugin does one thing: install and update parsers.

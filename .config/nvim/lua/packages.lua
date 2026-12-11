@@ -32,6 +32,7 @@ vim.pack.add({
   -- mini.icons impersonates nvim-web-devicons (see ui.lua), so lualine,
   -- fzf-lua and nvim-tree all get icons from one plugin instead of two.
   gh("echasnovski/mini.icons"),
+  gh("sphamba/smear-cursor.nvim"),
 
   ---------------------------------------------------------------------------
   -- Editing
