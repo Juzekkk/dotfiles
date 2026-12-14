@@ -1,0 +1,25 @@
+# Files in this repo that must NOT be symlinked into $HOME.
+#
+# CAREFUL: this file REPLACES stow's built-in ignore list, it does not add to
+# it. So .git, README and friends have to be listed again here -- leave them
+# out and stow happily symlinks ~/.git, which makes your home directory look
+# like a git repository to every tool you run.
+#
+# A pattern containing a slash is matched against the whole path below the
+# package directory; one without is matched against the basename.
+
+^/\.git$
+^/\.git/.*
+^/\.github$
+^/\.github/.*
+^/\.gitignore$
+^/\.gitmodules$
+^/README.*
+^/LICENSE.*
+^/install\.sh$
+^/\.stow-local-ignore$
+
+# Editor and OS droppings, from stow's own default list.
+\.#.*
+.*~
+\.DS_Store

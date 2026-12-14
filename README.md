@@ -1,58 +1,100 @@
-# Dotfiles
+# dotfiles
 
-My personal configuration files for Linux/Unix environments, managed with [GNU Stow](https://www.gnu.org/software/stow/).
+Shell configuration for bash and zsh. Seven files do the work.
 
-## System Dependencies
+```
+.profile                   PATH and exported variables. POSIX sh, read once per login.
+.zprofile                  one line: run .profile under zsh
+.zshenv                    one line: skip the global compinit
+.zshrc                     interactive zsh: history, completion, plugins, keys
+.bashrc                    interactive bash: the same things, smaller
+.config/shell/common.sh    everything both shells share: aliases, functions, fzf pickers
+.config/zsh/plugins/       zsh-only plugins (ffmpeg_compress)
+install.sh                 set up a new machine
+```
 
-You must install the following tools before applying these configurations.
+The split is the whole design. Anything that is not zsh-specific goes in
+`common.sh` and both shells get it; anything about PATH goes in `.profile` and
+scripts, cron and `ssh host cmd` get it too.
 
-### Core Utilities
-*   **[stow](https://www.gnu.org/software/stow/)**: Symlink manager.
-*   **[git](https://git-scm.com/)**: Version control.
-*   **[curl](https://curl.se/)** / **wget**: For downloading installers/fonts.
-*   **[unzip](https://linux.die.net/man/1/unzip)** & **tar**: Required by Mason (Neovim) to extract servers.
-*   **[tree-sitter](https://github.com/tree-sitter/tree-sitter):** Parser generator tool.
-*   **[firefox](https://www.firefox.com/en-US/):** Browser.
-*   **[yay](https://github.com/Jguer/yay):** Package manager for AUR.
-*   **[Node.js](https://github.com/nodejs/node):** Run JavaScript Everywhere.
-*   **[npm](https://github.com/npm/cli):** JavaScript package manager.
+## New machine
 
-### Shell & Terminal
-*   **[zsh](https://www.zsh.org/)**: The shell.
-*   **[kitty](https://sw.kovidgoyal.net/kitty/)**: Terminal emulator.
-*   **[fzf](https://github.com/junegunn/fzf)**: Fuzzy finder (Required by `.zshrc` and `fzf-lua`).
-*   **[zoxide](https://github.com/ajeetdsouza/zoxide)**: Smarter `cd` (Required by `.zshrc`).
-*   **[oh-my-posh](https://ohmyposh.dev/)**: Prompt engine.
-*   **[lazygit](https://github.com/jesseduffield/lazygit)**: Git TUI.
-*   **[Nerd Fonts](https://www.nerdfonts.com/)**: Required for icons (e.g., *JetBrainsMono Nerd Font*).
+```sh
+git clone <this repo> ~/dotfiles
+~/dotfiles/install.sh
+```
 
-### Neovim Core
-*   **[Neovim](https://neovim.io/)** (>= 0.9.0): Text editor.
-*   **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`): Required by `fzf-lua` for grep searching.
-*   **[fd](https://github.com/sharkdp/fd)**: Faster `find` alternative, required for file lookups.
+It installs what the distro has, fills the gaps from upstream into
+`~/.local/bin` without sudo, clones the four zsh plugins, generates
+completions, and symlinks everything with `stow --no-folding`.
 
-### MPV
-*   **[Mpv](https://github.com/mpv-player/mpv):** Free media player for the command line
-*   **[uosc](https://github.com/tomasklaen/uosc):** Feature-rich minimalist proximity-based UI 
-*   **[yt-dlp](https://github.com/yt-dlp/yt-dlp):** Command-line audio/video downloander
+Run it again whenever: every step checks before it acts. It never writes to
+`~/.bashrc` or `~/.zshrc` — the installers for fzf, starship and zoxide all
+offer to, and all of them are told not to.
 
-## Installation
+```
+--no-packages   no package manager, no sudo at all
+--no-clone      offline: skip downloads and clones
+--no-stow       skip the symlinking
+--shell         also make zsh the login shell
+```
 
-1.  **Clone the repository:**
-    ```sh
-    git clone https://github.com/Juzekkk/dotfiles.git ~/dotfiles
-    cd ~/dotfiles
-    ```
+## Finding things
 
-2.  **Install dependencies (Arch Linux example):**
-    ```sh
-    sudo pacman -S stow git zsh kitty fzf zoxide lazygit neovim ripgrep fd gcc make unzip firefox yay yt-dlp nodejs npm
-    npm install tree-sitter-cli
-    ```
+| | |
+|---|---|
+| `?` | your own aliases and functions, in fzf; the choice lands on the command line |
+| `Ctrl-X ?` | the same, from inside a half-typed line |
+| `doctor` | what is missing on this machine and how to install it |
+| `help` / `Alt-h` | documentation for the command you are typing, builtins included |
 
-3.  **Apply configurations with Stow:**
-    Run this command from inside the `~/dotfiles` directory. This will symlink all top-level files/folders to your home directory.
+`?` reads itself out of the files. A line like
 
-    ```sh
-    stow .
-    ```
+```sh
+## bigfiles: the 20 largest files under the current directory
+alias bigfiles='...'
+```
+
+registers that command. Write the comment, it shows up. There is no index to
+keep in sync, which is why the old 190-line `cheat.sh` is gone.
+
+## Keys
+
+| | |
+|---|---|
+| `Ctrl-R` | history · `Ctrl-T` files · `Alt-C` cd |
+| `Ctrl-G` then `f b t r h s l w` | git files, branches, tags, remotes, hashes, stashes, reflogs, worktrees (`Ctrl-G ?` lists them) |
+| `Tab` | completion through fzf, with previews for `cd`, `kill` and `systemctl` |
+| `Esc` `Esc` | put `sudo` in front of this line, or the last one |
+| `Ctrl-←` `Ctrl-→` | move by word · `Ctrl-Backspace` delete a word |
+| `↑` | history filtered by what you have already typed |
+
+## fzf pickers
+
+`fkill` processes · `gkill` GPU processes · `ts` tmux sessions · `fvenv`
+virtualenvs · `fssh` ssh hosts · `fpkg` packages · `frg` ripgrep into `$EDITOR`
+· `fman` man pages. All of them are in `?`.
+
+## Notes
+
+**No plugin manager.** Five plugins do not need one. `_plug` in `.zshrc` uses
+the distro package when there is one and clones when there is not. Hand-written
+loading benchmarks level with antidote and ahead of zinit, and the real cost in
+a zsh startup is forks from `eval "$(tool init)"` and an uncached `compinit`,
+both of which are handled here.
+
+**Order in `.zshrc` is load bearing.** completions on `fpath` → `compinit` →
+fzf → fzf-tab → tools → prompt → `common.sh` → autosuggestions → syntax
+highlighting last. Each step says why in a comment.
+
+**Ubuntu.** `fd` is `fdfind` and `bat` is `batcat` there, and fzf previews run
+in a non-interactive shell where aliases do not exist — so `install.sh`
+symlinks the real names into `~/.local/bin`. It also installs a current fzf
+when the distro one is older than 0.48, which is where `fzf --zsh` starts.
+
+**Prompt.** oh-my-posh if its config is there, else starship, else a plain
+git-aware prompt built in. Nothing to install for the fallback.
+
+Measure a change: `hyperfine -N -w 3 -r 30 'zsh -i -c exit'`.
+Find the slow line: `zmodload zsh/zprof` at the top of `.zshrc`, `zprof` at the
+bottom.

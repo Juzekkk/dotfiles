@@ -1,0 +1,245 @@
+*myconfig.txt*	Your Neovim config: what is where, and which key does what
+
+==============================================================================
+CONTENTS						*myconfig* *myconfig-toc*
+
+	1. How to find things ............ |myconfig-finding|
+	2. Where everything lives ........ |myconfig-layout|
+	3. Keys .......................... |myconfig-keys|
+	4. Language servers .............. |myconfig-lsp|
+	5. Debugging ..................... |myconfig-dap|
+	6. Plugins ....................... |myconfig-plugins|
+	7. When something breaks ......... |myconfig-trouble|
+
+Open this file any time with `<leader>?`.
+
+==============================================================================
+1. HOW TO FIND THINGS					*myconfig-finding*
+
+You do not have to remember what is written below. Four ways to ask:
+
+	<leader>		wait a moment; which-key lists what follows
+	<leader>fk		fuzzy-search every keymap and its description
+	<leader>fh		fuzzy-search Neovim's own help
+	:verbose nmap <key>	which file and line defined this key
+
+The last one is the answer to "where did I set this?". It prints the mapping
+and the exact source location.
+
+Neovim's own documentation is the authority for anything built in: >
+	:help lsp-defaults
+	:help vim.pack
+	:help diagnostic-api
+<
+==============================================================================
+2. WHERE EVERYTHING LIVES				*myconfig-layout*
+
+Every file says at the top what it DEFINES. Nothing is defined in two places.
+>
+	init.lua		leader, build hooks, the plugin list, load order
+	lua/config/options.lua	vim options, nothing else
+	lua/config/ui.lua	colours, icons, treesitter, statusline, cursor
+	lua/config/editor.lua	finder, file tree, completion, format, git
+	lua/config/lsp.lua	mason, servers, LspAttach, :DiagCycle
+	lua/config/debug.lua	dap and the python adapter
+	lua/config/keymaps.lua	every global key, and no logic
+	lua/config/autocmds.lua	editor-wide event handlers
+
+	after/lsp/<server>.lua	per-server overrides only (three to ten lines)
+	after/ftplugin/<ft>.lua	per-language options and buffer-local keys
+	doc/myconfig.txt	this file
+<
+Two rules keep it that way:
+
+	- A key that does something complicated calls a COMMAND. The command is
+	  defined in the file that owns that behaviour. So `<leader>td` is one
+	  line in keymaps.lua, and `:DiagCycle` lives in lsp.lua.
+	- Buffer-local keys live with the thing that scopes them: LSP keys in
+	  the LspAttach autocmd, git keys in gitsigns on_attach, language keys
+	  in after/ftplugin/.
+
+==============================================================================
+3. KEYS							*myconfig-keys*
+
+Leader is <Space>.
+
+Neovim's own LSP keys ~
+							*myconfig-lsp-defaults*
+These are built in since 0.11 and work in any config, so this one does not
+redefine them. See |lsp-defaults|. >
+	grn	rename			grr	references
+	gri	implementation		grt	type definition
+	gra	code action		gO	symbols in this file
+	<C-s>	signature help (insert mode)
+	]d [d	next / previous diagnostic
+<
+Added here ~
+>
+	gd	go to definition	(Vim's own gd is a different motion)
+	K	hover, size-capped	(the default has no limit)
+	gK	hover you can READ in: bigger, survives cursor movement,
+		press gK again to step inside and scroll, q to close
+<
+Find <leader>f ~
+>
+	<C-p>  or  <leader>ff	files
+	<leader>fg		grep the project
+	<leader>fw		grep the word under the cursor
+	<leader>fb		buffers
+	<leader>fo		recent files
+	<leader>fz		zoxide directories
+	<leader>fr		resume the last search
+	<leader>fk		search your keymaps
+	<leader>fh		search help
+	<leader><leader>	files, buffers and symbols at once
+	<leader>e		file tree
+	<leader>E		reveal the current file in the tree
+<
+Code <leader>c ~
+>
+	<leader>cf		format this buffer
+	<leader>cd		cd to the project root
+	<leader>ch		switch source/header	(C only)
+	<leader>ca		code action		(Rust only; grt elsewhere)
+<
+Diagnostics <leader>x ~
+>
+	<leader>xx		this file
+	<leader>xX		the whole project
+	<leader>xl		the line under the cursor
+<
+Git <leader>g and hunks <leader>h ~
+>
+	<leader>gg		lazygit in a floating terminal
+	<leader>gs gb gc gC	status, branches, commits, file commits
+	]h [h			next / previous hunk
+	<leader>hs hr		stage / reset hunk	(also in visual mode)
+	<leader>hp hd hb	preview, diff, blame
+<
+Toggle <leader>t ~
+>
+	<leader>td		diagnostics: float -> inline -> off
+	<leader>tD		diagnostics on/off entirely
+	<leader>tk		documentation popup on cursor hold
+	<leader>tf		format on save
+	<leader>tb		inline git blame
+	<leader>th		inlay hints
+	<leader>ts		completion
+	<leader>tw		line wrap
+<
+Rust <leader>r ~
+						*myconfig-rust*
+Only in .rs buffers. >
+	<leader>rr rd rt	runnables, debuggables, testables
+	<leader>re		explain this error
+	<leader>rD		the full cargo diagnostic, frame and all
+	<leader>rm		expand macro
+	<leader>ro		open docs.rs for the symbol
+	K			hover plus the actions on this symbol
+<
+==============================================================================
+4. LANGUAGE SERVERS					*myconfig-lsp*
+
+Mason installs the binaries, Neovim's own client runs them.
+>
+	:Mason			browse and install
+	:MasonInstall gopls	install one
+	:LspInstall		install a server for this filetype
+	:lsp			what is running right now
+	:checkhealth vim.lsp	why it is not
+<
+To add a language:
+
+	1. Put the lspconfig server name in `ensure_installed`, in
+	   lua/config/lsp.lua. Restart. Mason installs it and starts it.
+	2. Only if you need to change something, create
+	   after/lsp/<name>.lua returning a table. nvim-lspconfig already
+	   supplies cmd, filetypes and root_markers, so most files are three
+	   lines.
+
+Two servers are not from Mason:
+
+	rust-analyzer	comes from `rustup component add rust-analyzer`, and
+			rustaceanvim starts it. It is excluded from Mason's
+			automatic_enable on purpose; two clients on one buffer
+			break hover and code actions. |myconfig-rust|
+
+	Anything you install from your distro has to be enabled by hand with
+	`vim.lsp.enable("name")`. Mason only auto-enables what Mason installed.
+
+Python runs two servers at once: basedpyright for types and hover, ruff for
+lint and format. ruff's hover is switched off in lua/config/lsp.lua, or you
+would get two popups and ruff's is the useless one.
+
+C needs a compilation database. See the comments in after/lsp/clangd.lua.
+
+==============================================================================
+5. DEBUGGING						*myconfig-dap*
+>
+	<F5>			start or continue
+	<F9>  or  <leader>db	breakpoint
+	<F10> <F11> <S-F11>	over, into, out
+	<leader>dB		conditional breakpoint
+	<leader>du		show/hide the debug UI
+	<leader>de		watch the expression under the cursor
+	<leader>dl		list breakpoints
+	<leader>dn		debug the test under the cursor  (Python)
+<
+The UI opens itself when a session starts and does NOT close when the program
+ends, so you can still read the output. Close it with <leader>du.
+
+Python needs debugpy, but not in your project venv: see the long comment in
+lua/config/debug.lua for which interpreter runs what.
+
+Rust needs codelldb: `:MasonInstall codelldb`. rustaceanvim finds it.
+
+==============================================================================
+6. PLUGINS						*myconfig-plugins*
+
+The list is in init.lua, in one `vim.pack.add()` call. There is no lazy
+loading, on purpose.
+>
+	:lua vim.pack.update()			update all, with a diff to confirm
+	:lua vim.pack.update({ "fzf-lua" })	update one
+	:lua =vim.pack.get()			what is installed
+<
+To add one: a line in init.lua, then its `setup()` in ui.lua or editor.lua.
+To remove one: delete both, then `:lua vim.pack.del({ "name" })`. Deleting the
+line does not delete the files.
+
+nvim-pack-lock.json pins the versions. It is generated; commit it, never edit
+it. To sync another machine: pull, `:restart`, then >
+	:lua vim.pack.update(nil, { target = "lockfile" })
+<
+Build hooks live at the TOP of init.lua, above the plugin list. That is not
+style: when the lockfile exists, every plugin is installed during the first
+`vim.pack.add()`, so a hook registered after it has not been created yet when
+the install event fires.
+
+==============================================================================
+7. WHEN SOMETHING BREAKS				*myconfig-trouble*
+>
+	:checkhealth			everything
+	:checkhealth vim.lsp		servers
+	:Mason				is the binary installed
+	:lsp				is it attached to this buffer
+	:messages			what scrolled past at startup
+	:verbose nmap <key>		where a key came from
+	nvim --startuptime /tmp/s.log	what is slow
+<
+No completion or hover in a language
+	The server is not installed or not attached. `:lsp` shows what is
+	attached; if the list is short, `:Mason` and install it.
+
+No syntax colours
+	tree-sitter (the CLI) is missing from PATH, so parsers never built.
+	Install it, then `:TSUpdate`.
+
+Two hovers in Python
+	ruff's hover should be off; see the end of lua/config/lsp.lua.
+
+A key does nothing
+	`:verbose nmap <key>`. If it prints nothing the map was never created,
+	so look in `:messages` for an error earlier in startup.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

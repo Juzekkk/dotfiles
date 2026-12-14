@@ -1,21 +1,19 @@
 --------------------------------------------------------------------------------
--- AUTOCOMMANDS
+-- autocmds.lua
 --------------------------------------------------------------------------------
-local function augroup(name)
+-- DEFINES: editor-wide reactions to events. Plugin-specific and LSP autocmds
+-- live with their plugin, in ui.lua / editor.lua / lsp.lua.
+--------------------------------------------------------------------------------
+local function group(name)
   return vim.api.nvim_create_augroup("cfg-" .. name, { clear = true })
 end
 
---------------------------------------------------------------------------------
--- `nvim some/folder` should actually work in that folder
---------------------------------------------------------------------------------
+-- `nvim some/folder` should actually work in that folder.
 -- Neovim opens a buffer for the directory but leaves the working directory
--- wherever you launched from, so pickers, grep and the LSP root all end up
--- pointing at the wrong place. Change into it and let nvim-tree follow.
---
--- nvim-tree has sync_root_with_cwd = true, so the :cd fires DirChanged and
--- the tree re-roots itself even if it opened at the old path first.
+-- where you launched from, which quietly breaks grep, the picker and LSP root
+-- detection. nvim-tree has sync_root_with_cwd, so the :cd below re-roots it.
 vim.api.nvim_create_autocmd("VimEnter", {
-  group = augroup("dir-arg"),
+  group = group("dir-arg"),
   callback = function()
     if vim.fn.argc() ~= 1 then
       return
@@ -24,46 +22,28 @@ vim.api.nvim_create_autocmd("VimEnter", {
     if type(arg) ~= "string" or vim.fn.isdirectory(arg) == 0 then
       return
     end
-
     local dir = vim.fn.fnamemodify(arg, ":p")
     vim.cmd.cd(dir)
-
-    -- Drop the placeholder directory buffer Neovim created for the argument
+    -- Drop the placeholder directory buffer Neovim made for the argument
     local buf = vim.api.nvim_get_current_buf()
     if vim.fn.isdirectory(vim.api.nvim_buf_get_name(buf)) == 1 then
       vim.api.nvim_buf_delete(buf, { force = true })
     end
-
     require("nvim-tree.api").tree.open({ path = dir })
   end,
 })
 
---------------------------------------------------------------------------------
--- Editing niceties
---------------------------------------------------------------------------------
--- Flash the region you just yanked.
--- WAS: vim.highlight.on_yank — that name is deprecated since 0.11.
+-- Flash what you just yanked
 vim.api.nvim_create_autocmd("TextYankPost", {
-  desc = "Highlight yanked text",
-  group = augroup("yank"),
+  group = group("yank"),
   callback = function()
     vim.hl.on_yank({ higroup = "IncSearch", timeout = 200 })
   end,
 })
 
--- Equalise splits after the terminal is resized
-vim.api.nvim_create_autocmd("VimResized", {
-  group = augroup("resize"),
-  callback = function()
-    local tab = vim.api.nvim_get_current_tabpage()
-    vim.cmd("tabdo wincmd =")
-    vim.api.nvim_set_current_tabpage(tab)
-  end,
-})
-
 -- Reopen a file where you left it
 vim.api.nvim_create_autocmd("BufReadPost", {
-  group = augroup("last-position"),
+  group = group("last-position"),
   callback = function(ev)
     if vim.bo[ev.buf].filetype == "gitcommit" then
       return
@@ -75,10 +55,20 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   end,
 })
 
+-- Equalise splits after the terminal is resized
+vim.api.nvim_create_autocmd("VimResized", {
+  group = group("resize"),
+  callback = function()
+    local tab = vim.api.nvim_get_current_tabpage()
+    vim.cmd("tabdo wincmd =")
+    vim.api.nvim_set_current_tabpage(tab)
+  end,
+})
+
 -- Do not continue comments on Enter or with `o`.
--- Has to be a FileType autocmd because every ftplugin resets formatoptions.
+-- Must be a FileType autocmd: every ftplugin resets formatoptions.
 vim.api.nvim_create_autocmd("FileType", {
-  group = augroup("formatoptions"),
+  group = group("formatoptions"),
   callback = function()
     vim.opt_local.formatoptions:remove({ "r", "o" })
   end,
@@ -86,7 +76,7 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- Create missing parent directories when writing a new file
 vim.api.nvim_create_autocmd("BufWritePre", {
-  group = augroup("mkdir"),
+  group = group("mkdir"),
   callback = function(ev)
     if ev.match:match("^%w%w+://") then
       return

@@ -1,69 +1,131 @@
+# ~/.bashrc -- interactive bash.
 #
-# ~/.bashrc
+# bash is the fallback shell here: the machine that has no zsh, the SSH session
+# that drops you in sh, a rescue console. So this file stays small and does the
+# same things as ~/.zshrc minus the zsh-only parts.
 #
+# PATH and exports are in ~/.profile.
+# Aliases and functions are in ~/.config/shell/common.sh, shared with zsh.
 
-# If not running interactively, don't do anything
-[[ $- != *i* ]] && return
+# shellcheck disable=SC1090  # every `source` here is a path found at runtime
+# shellcheck disable=SC2034  # __git_ps1 reads GIT_PS1_* out of the environment
 
-#------------------------------------------------------------------------------
-# PATH
-#------------------------------------------------------------------------------
-# Replaces `. "$HOME/.cargo/env"` and `. "$HOME/.local/bin/env"`. Those files
-# are written by the rustup and uv installers, they are not part of these
-# dotfiles, and all they did was exactly this. On a machine where the installer
-# never ran, sourcing them fails and ~/.local/bin never reaches PATH.
-_prepend_path() {
-    [ -n "$1" ] || return
-    case ":$PATH:" in
-        *":$1:"*) ;;
-        *) PATH="$1:$PATH" ;;
-    esac
-}
-_prepend_path "$HOME/.juliaup/bin"
-_prepend_path "$HOME/.opencode/bin"
-_prepend_path "$HOME/.cargo/bin"
-_prepend_path "$HOME/.local/bin"
-export PATH
+# Not interactive? Do nothing. Scp and rsync break on any output from here.
+case $- in *i*) ;; *) return ;; esac
 
-#------------------------------------------------------------------------------
-# Optional dependencies
-#------------------------------------------------------------------------------
-if [ -r "$HOME/.config/shell/deps.sh" ]; then
-    . "$HOME/.config/shell/deps.sh"
-else
-    have() { command -v "$1" >/dev/null 2>&1; }
-    deps_report() { :; }
+# Login bash reads .profile, a plain interactive bash (a new terminal tab, a
+# tmux pane) does not -- so pull it in here when it has not run yet. .profile
+# sets DOTFILES_PROFILE_LOADED before it sources this file back, which is what
+# keeps the two from sourcing each other forever.
+if [ -z "${DOTFILES_PROFILE_LOADED:-}" ] && [ -r "$HOME/.profile" ]; then
+    . "$HOME/.profile"
 fi
 
 #------------------------------------------------------------------------------
-# Aliases
+# History
 #------------------------------------------------------------------------------
-alias ls='ls -a --color=auto'
-alias grep='grep --color=auto'
-have nvim && alias vim='nvim'
+HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
+[ -d "${HISTFILE%/*}" ] || mkdir -p "${HISTFILE%/*}"
+HISTSIZE=100000
+HISTFILESIZE=100000
+HISTCONTROL=ignoreboth:erasedups   # no dups, no lines starting with a space
+HISTTIMEFORMAT='%F %T '
+shopt -s histappend cmdhist        # append instead of overwrite; one-line multiline cmds
+shopt -s checkwinsize              # keep $LINES/$COLUMNS right after a resize
+shopt -s globstar 2>/dev/null      # **/ recursion
+shopt -s autocd 2>/dev/null        # `..` instead of `cd ..`
+
+#------------------------------------------------------------------------------
+# Completion
+#------------------------------------------------------------------------------
+for f in /usr/share/bash-completion/bash_completion /etc/bash_completion; do
+    [ -r "$f" ] && { . "$f"; break; }
+done
+unset f
+# Your own completions, same directory the installer writes to.
+if [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions" ]; then
+    for f in "${XDG_DATA_HOME:-$HOME/.local/share}"/bash-completion/completions/*; do
+        [ -r "$f" ] && . "$f"
+    done
+    unset f
+fi
+
+bind 'set completion-ignore-case on'
+bind 'set show-all-if-ambiguous on'
+bind '"\e[A": history-search-backward'   # Up filters by what you typed
+bind '"\e[B": history-search-forward'
+
+#------------------------------------------------------------------------------
+# fzf
+#------------------------------------------------------------------------------
+# `fzf --bash` only exists from fzf 0.48; Ubuntu 24.04 ships 0.44.1, where the
+# flag is a hard error. Fall back to the scripts the distro package installs.
+if command -v fzf >/dev/null 2>&1; then
+    if fzf --bash </dev/null >/dev/null 2>&1; then
+        eval "$(fzf --bash)"
+    else
+        for f in /usr/share/doc/fzf/examples/key-bindings.bash \
+                 /usr/share/bash-completion/completions/fzf; do
+            [ -r "$f" ] && . "$f"
+        done
+        unset f
+    fi
+fi
+
+#------------------------------------------------------------------------------
+# Shared aliases and functions
+#------------------------------------------------------------------------------
+[ -r "$HOME/.config/shell/common.sh" ] && . "$HOME/.config/shell/common.sh"
+
+# bash has no `print -z`, so the picker pushes the choice into history instead:
+# pick it, then press Up to edit and run it.
+## ?: list your own aliases and functions, pick one into history (press Up)
+_cmd_pick() {
+    local c
+    c=$(cmds) || return
+    [ -n "$c" ] || return
+    history -s "$c"
+    printf '%s\n' "$c"
+}
+alias '?'=_cmd_pick
+
+# Ctrl-X ? inserts the choice straight onto the line.
+_cmd_insert() {
+    local c
+    c=$(cmds) || return
+    [ -n "$c" ] && READLINE_LINE="${READLINE_LINE}${c} "
+    READLINE_POINT=${#READLINE_LINE}
+}
+bind -x '"\C-x?": _cmd_insert' 2>/dev/null
+
+#------------------------------------------------------------------------------
+# Tools
+#------------------------------------------------------------------------------
+# No eval cache here: bash runs seldom enough that two forks do not matter.
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init --cmd cd bash)"
+command -v fnm    >/dev/null 2>&1 && eval "$(fnm env --use-on-cd --shell bash)"
 
 #------------------------------------------------------------------------------
 # Prompt
 #------------------------------------------------------------------------------
-if have oh-my-posh && [ -r "$HOME/.config/ohmyposh/zen.toml" ]; then
+# Same three steps as zsh, so both shells look alike on any machine.
+if command -v oh-my-posh >/dev/null 2>&1 && [ -r "$HOME/.config/ohmyposh/zen.toml" ]; then
     eval "$(oh-my-posh init bash --config "$HOME/.config/ohmyposh/zen.toml")"
-elif have starship; then
+elif command -v starship >/dev/null 2>&1; then
     eval "$(starship init bash)"
 else
-    PS1='[\u@\h \W]\$ '
+    # __git_ps1 comes with bash-completion's git-prompt; skip the branch if not.
+    if ! command -v __git_ps1 >/dev/null 2>&1; then
+        for f in /usr/share/git/completion/git-prompt.sh \
+                 /usr/lib/git-core/git-sh-prompt; do
+            [ -r "$f" ] && { . "$f"; break; }
+        done
+        unset f
+    fi
+    if command -v __git_ps1 >/dev/null 2>&1; then
+        GIT_PS1_SHOWDIRTYSTATE=1
+        PS1='\[\e[34m\]\w\[\e[35m\]$(__git_ps1 " %s")\[\e[0m\] \$ '
+    else
+        PS1='\[\e[34m\]\w\[\e[0m\] \$ '
+    fi
 fi
-
-#------------------------------------------------------------------------------
-# juliaup
-#------------------------------------------------------------------------------
-# PATH is handled above; this only adds completion.
-[ -r "$HOME/.julia/juliaup/completions/bash.sh" ] && \
-    . "$HOME/.julia/juliaup/completions/bash.sh"
-
-#------------------------------------------------------------------------------
-# Shell integrations
-#------------------------------------------------------------------------------
-have fzf    && eval "$(fzf --bash)"
-have zoxide && eval "$(zoxide init --cmd cd bash)"
-
-deps_report
