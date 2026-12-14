@@ -43,20 +43,30 @@ offer to, and all of them are told not to.
 
 | | |
 |---|---|
-| `?` | your own aliases and functions, in fzf; the choice lands on the command line |
-| `Ctrl-X ?` | the same, from inside a half-typed line |
+| `?` | cheat sheet of your own commands, grouped by category. `? git` narrows it |
+| `??` | the same list in fzf; the choice lands on the command line |
+| `Ctrl-X ?` | `??` from inside a half-typed line |
 | `doctor` | what is missing on this machine and how to install it |
 | `help` / `Alt-h` | documentation for the command you are typing, builtins included |
 
-`?` reads itself out of the files. A line like
+`?` lays itself out to the terminal: one column below 120 characters wide, two
+above, and it pages only when the list would scroll off the screen. Widths are
+measured in display columns rather than bytes, so UTF-8 accents and the colour
+escapes do not throw the second column off; the name column is sized per
+category, so one long name does not indent the whole sheet.
+
+Both read the files as text. Two comment conventions drive them:
 
 ```sh
-## bigfiles: the 20 largest files under the current directory
+#== Files                                           <- starts a category
+## bigfiles: the 20 largest files under the cwd     <- registers a command
 alias bigfiles='...'
 ```
 
-registers that command. Write the comment, it shows up. There is no index to
-keep in sync, which is why the old 190-line `cheat.sh` is gone.
+Write the comment, it shows up. There is no index to keep in sync, which is why
+the old 190-line `cheat.sh` is gone. `~/.config/shell/local.sh` is scanned too
+and is not in the repo — the place for work hostnames and anything else that
+should stay on one machine.
 
 ## Keys
 
@@ -73,7 +83,8 @@ keep in sync, which is why the old 190-line `cheat.sh` is gone.
 
 `fkill` processes · `gkill` GPU processes · `ts` tmux sessions · `fvenv`
 virtualenvs · `fssh` ssh hosts · `fpkg` packages · `frg` ripgrep into `$EDITOR`
-· `fman` man pages. All of them are in `?`.
+· `fman` man pages · `gsw` git branches · `gfix` a commit to fix up. All of
+them are in `?`.
 
 ## Notes
 

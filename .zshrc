@@ -201,6 +201,7 @@ fi
 # ffmpeg_compress is zsh-only (it uses zsh arrays), so it stays its own file
 # and is left exactly as you wrote it -- the `##` line below registers it in
 # the `?` picker without touching the plugin.
+#== Media
 ## ffmpeg_compress: compress a video to a target size with ffmpeg
 [[ -r $HOME/.config/zsh/plugins/ffmpeg_compress.plugin.zsh ]] &&
     source $HOME/.config/zsh/plugins/ffmpeg_compress.plugin.zsh
@@ -226,17 +227,19 @@ _sudo-cmd() {
 zle -N _sudo-cmd
 bindkey '\e\e' _sudo-cmd
 
-# `?` lists your own commands. It has to be an alias, not a function: `?` is a
-# glob character and filename generation beats function lookup in zsh, so a
-# function named `?` is never reached. Alias expansion happens first.
-# print -z pushes the choice onto the next prompt so you can edit it.
-## ?: list your own aliases and functions, pick one onto the command line
+# `?` and `??` have to be aliases, not functions: both are glob patterns, and
+# filename generation beats function lookup in zsh, so a function named `?` is
+# never reached. Alias expansion happens earlier than either.
+# ? and ?? are registered in common.sh, which both shells share.
+alias '?'=cheat
+alias '??'=_cmd-pick
+
+# print -z pushes the choice onto the next prompt, so you can edit before running.
 _cmd-pick() {
     local c
     c=$(cmds) || return
     [[ -n $c ]] && print -z "$c "
 }
-alias '?'=_cmd-pick
 
 # Ctrl-X ? does the same from inside the line editor.
 _cmd-widget() {
@@ -250,6 +253,7 @@ bindkey '^X?' _cmd-widget
 
 # run-help is aliased to `man` by default, so it fails on builtins and your own
 # functions. Unalias it and Alt-h on a half-typed command opens the right page.
+#== Help
 ## help: documentation for the command you are typing (also Alt-h)
 autoload -Uz run-help run-help-git run-help-ip run-help-sudo
 (( ${+aliases[run-help]} )) && unalias run-help

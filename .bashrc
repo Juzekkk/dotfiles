@@ -31,6 +31,14 @@ HISTFILESIZE=100000
 HISTCONTROL=ignoreboth:erasedups   # no dups, no lines starting with a space
 HISTTIMEFORMAT='%F %T '
 shopt -s histappend cmdhist        # append instead of overwrite; one-line multiline cmds
+shopt -s cdspell dirspell          # forgive small typos in directory names
+# Write each command to the file as it runs, not only when the terminal closes.
+# zsh gets this from SHARE_HISTORY; in bash it takes a PROMPT_COMMAND entry,
+# appended rather than assigned so it survives alongside a prompt tool's own.
+case "${PROMPT_COMMAND:-}" in
+    *"history -a"*) ;;
+    *) PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}" ;;
+esac
 shopt -s checkwinsize              # keep $LINES/$COLUMNS right after a resize
 shopt -s globstar 2>/dev/null      # **/ recursion
 shopt -s autocd 2>/dev/null        # `..` instead of `cd ..`
@@ -77,9 +85,12 @@ fi
 #------------------------------------------------------------------------------
 [ -r "$HOME/.config/shell/common.sh" ] && . "$HOME/.config/shell/common.sh"
 
+# ? and ?? are registered in common.sh, which both shells share.
+alias '?'=cheat
+alias '??'=_cmd_pick
+
 # bash has no `print -z`, so the picker pushes the choice into history instead:
 # pick it, then press Up to edit and run it.
-## ?: list your own aliases and functions, pick one into history (press Up)
 _cmd_pick() {
     local c
     c=$(cmds) || return
@@ -87,7 +98,6 @@ _cmd_pick() {
     history -s "$c"
     printf '%s\n' "$c"
 }
-alias '?'=_cmd_pick
 
 # Ctrl-X ? inserts the choice straight onto the line.
 _cmd_insert() {
