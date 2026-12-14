@@ -457,7 +457,7 @@ cheat() {
     if [ -t 1 ] && [ "$(printf '%s\n' "$_cheat_out" | wc -l)" -gt "$((_cheat_rows - 2))" ]; then
         # -F quits at once if it turns out to fit, -X leaves the text on
         # screen afterwards, which is the point of a cheat sheet.
-        printf '%s\n' "$_cheat_out" | less -RFX
+        printf '%s\n' "$_cheat_out" # | less -RFX
     else
         printf '%s\n' "$_cheat_out"
     fi

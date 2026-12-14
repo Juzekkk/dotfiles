@@ -79,7 +79,13 @@ Added here ~
 	K	hover, size-capped	(the default has no limit)
 	gK	hover you can READ in: bigger, survives cursor movement,
 		press gK again to step inside and scroll, q to close
+	<Esc>	close any popup; clears the search highlight if none is open
 <
+K dismisses itself the moment you move, because Neovim closes hover windows on
+|CursorMoved| by default. gK does not, which is the point: you cannot read a
+long docstring in a window that vanishes when you reach for a movement key.
+Neovim only maps q INSIDE a float, so <Esc> is what closes one from outside.
+
 Find <leader>f ~
 >
 	<C-p>  or  <leader>ff	files
@@ -176,17 +182,31 @@ C needs a compilation database. See the comments in after/lsp/clangd.lua.
 ==============================================================================
 5. DEBUGGING						*myconfig-dap*
 >
-	<F5>			start or continue
+	<F5>			continue, or start, or clear  (see below)
 	<F9>  or  <leader>db	breakpoint
 	<F10> <F11> <S-F11>	over, into, out
 	<leader>dB		conditional breakpoint
+	<leader>dq		clear the debug UI and the program output
 	<leader>du		show/hide the debug UI
 	<leader>de		watch the expression under the cursor
 	<leader>dl		list breakpoints
 	<leader>dn		debug the test under the cursor  (Python)
 <
-The UI opens itself when a session starts and does NOT close when the program
-ends, so you can still read the output. Close it with <leader>du.
+<F5> is one key with three jobs, picked from what is on screen:
+>
+	a session is running	continue from the breakpoint
+	the run has finished,	clear: close the view, wipe the repl and
+	its output still up	the program output, back to the file buffer
+	nothing is open		start a new session
+<
+A run therefore reads: <F5> start, <F5> continue, the program exits, read the
+output, <F5> clear. Output outliving the program is deliberate: a console that
+disappears on exit cannot show you its last line. To have the view close itself
+the moment the program ends, set auto_toggle = true in lua/config/debug.lua --
+<F5> then has nothing to clear and goes straight to the next run.
+
+The session always ends when the program exits, including with an adapter that
+forgets to announce it.
 
 Python needs debugpy, but not in your project venv: see the long comment in
 lua/config/debug.lua for which interpreter runs what.

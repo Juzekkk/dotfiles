@@ -10,10 +10,77 @@ require("dap-view").setup({
   windows = { size = 0.3 }, -- fraction of screen height
   virtual_text = { enabled = true, position = "inline" },
   -- "open" opens the view on session start and never closes it on its own, so
-  -- console output and the REPL survive the program exiting. Close it with
-  -- <leader>du. Other values: true (open and close), "keep_terminal", false.
+  -- console output and the REPL survive the program exiting. <F5> clears it;
+  -- see the <F5> section below. Set this to true instead if you would rather
+  -- the view closed by itself the moment the program ends -- then <F5> has
+  -- nothing left to clear and goes straight to starting the next run.
+  -- Other values: "keep_terminal", "open_term", false.
   auto_toggle = "open",
 })
+
+--------------------------------------------------------------------------------
+-- What <F5> does, and what happens when the program exits
+--------------------------------------------------------------------------------
+-- <F5> is one key with three jobs, picked from what is currently on screen:
+--
+--   a session is running   continue -- resume from the breakpoint
+--   the run has finished   clear    -- close the view, wipe the repl and the
+--   but its output is up              program output, leaving the file buffer
+--   nothing is open        start    -- a new session
+--
+-- So a run reads: F5 start, F5 F5 continue, program exits, read the output,
+-- F5 clear. Output outliving the program is deliberate: a console that
+-- disappears on exit cannot show you the last thing it printed.
+local dap = require("dap")
+
+-- The buffers nvim-dap itself creates. Names are stable: `[dap-repl]` (with a
+-- `-N` suffix once a second session exists) and `[dap-terminal] <config>`.
+-- dap-view's own scratch buffers are left alone -- they are unlisted, so they
+-- do not clutter anything, and dap-view recreates them when it next opens.
+local function dap_buffers()
+  local found = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(buf) then
+      local name = vim.api.nvim_buf_get_name(buf)
+      if name:find("%[dap%-repl") or name:find("%[dap%-terminal") then
+        table.insert(found, buf)
+      end
+    end
+  end
+  return found
+end
+
+vim.api.nvim_create_user_command("DebugClear", function()
+  pcall(require("dap-view").close)
+  pcall(dap.repl.close)
+  for _, buf in ipairs(dap_buffers()) do
+    -- force: the terminal buffer counts as modified and would refuse to go
+    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  end
+end, { desc = "Debug: close the UI and wipe the program output" })
+
+vim.api.nvim_create_user_command("DebugContinue", function()
+  if dap.session() then
+    dap.continue() -- resume; dap.continue is also what starts a session
+  elseif #dap_buffers() > 0 then
+    vim.cmd("DebugClear")
+  else
+    dap.continue()
+  end
+end, { desc = "Debug: continue, start, or clear the last run" })
+
+-- When the debuggee exits, the adapter sends `exited` and normally `terminated`
+-- straight after -- the second one is what actually ends the session. Not every
+-- adapter sends it. A session left hanging makes the next <F5> resume a dead
+-- program instead of starting a fresh run, so end it here and be sure.
+-- vim.schedule, because `terminated` may still be in flight on this tick.
+dap.listeners.after.event_exited["myconfig"] = function()
+  vim.schedule(function()
+    if dap.session() then
+      pcall(dap.terminate)
+    end
+  end)
+end
 
 --------------------------------------------------------------------------------
 -- Gutter signs

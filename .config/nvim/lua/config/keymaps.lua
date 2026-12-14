@@ -21,7 +21,25 @@ local fzf = require("fzf-lua")
 --------------------------------------------------------------------------------
 -- Basics
 --------------------------------------------------------------------------------
-map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
+-- Esc closes a popup if one is open, and clears the search highlight if not.
+-- Floats opened by gK and :Mason survive cursor movement on purpose, and
+-- Neovim only maps q INSIDE a float's own buffer, so without this the only
+-- way out is to step into the window first.
+map("n", "<Esc>", function()
+  local current = vim.api.nvim_get_current_win()
+  local closed = false
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    -- Skip the window we are standing in, or Esc would close the popup you
+    -- stepped into to read.
+    if win ~= current and vim.api.nvim_win_get_config(win).relative ~= "" then
+      pcall(vim.api.nvim_win_close, win, false)
+      closed = true
+    end
+  end
+  if not closed then
+    vim.cmd("nohlsearch")
+  end
+end, { desc = "Close popup, or clear search highlight" })
 map("n", "<leader>w", "<cmd>write<CR>", { desc = "Write" })
 map("n", "<leader>q", "<cmd>bdelete<CR>", { desc = "Close buffer" })
 
@@ -104,7 +122,9 @@ map("n", "<leader>gC", fzf.git_bcommits, { desc = "Commits touching this file" }
 local dap = require("dap")
 local dv = require("dap-view")
 
-map("n", "<F5>", dap.continue, { desc = "Debug: start / continue" })
+-- One key, three jobs: continue a running session, clear what a finished run
+-- left on screen, or start a new one. The logic lives in debug.lua.
+map("n", "<F5>", "<cmd>DebugContinue<CR>", { desc = "Debug: continue / start / clear" })
 map("n", "<F9>", dap.toggle_breakpoint, { desc = "Debug: breakpoint" })
 map("n", "<F10>", dap.step_over, { desc = "Debug: step over" })
 map("n", "<F11>", dap.step_into, { desc = "Debug: step into" })
@@ -118,8 +138,9 @@ map("n", "<leader>dB", function()
     end
   end)
 end, { desc = "Conditional breakpoint" })
-map("n", "<leader>dc", dap.continue, { desc = "Start / continue" })
+map("n", "<leader>dc", "<cmd>DebugContinue<CR>", { desc = "Continue / start / clear" })
 map("n", "<leader>dt", dap.terminate, { desc = "Terminate" })
+map("n", "<leader>dq", "<cmd>DebugClear<CR>", { desc = "Clear UI and program output" })
 map("n", "<leader>du", dv.toggle, { desc = "Toggle debug UI" })
 map("n", "<leader>de", dv.add_expr, { desc = "Watch expression" })
 map("n", "<leader>dl", fzf.dap_breakpoints, { desc = "List breakpoints" })
