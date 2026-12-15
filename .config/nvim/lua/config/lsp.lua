@@ -18,6 +18,11 @@
 -- per key, so setting them twice means the last writer silently wins.
 vim.diagnostic.config({
   severity_sort = true,
+  -- Never re-compute diagnostics mid-keystroke. This is Neovim's default, but
+  -- it is the setting that decides whether squiggles and signs jump around
+  -- under your hands while you type, so it is written down rather than
+  -- inherited: diagnostics refresh when you leave insert mode.
+  update_in_insert = false,
   float = { border = vim.g.ui_border, source = "if_many", max_width = 90 },
   signs = {
     text = {
@@ -139,8 +144,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
       end, "Hover")
 
       -- A window to READ in, rather than glance at: twice the size, and it
-      -- survives cursor movement, which K does not. Press gK again to step
-      -- inside and scroll; q closes it from there.
+      -- survives cursor movement, which K does not.
+      -- Press gK again to step inside and scroll, then q to close from there.
+      -- Esc closes it without entering it (see keymaps.lua).
       map("gK", function()
         vim.lsp.buf.hover({
           border = vim.g.ui_border,
@@ -197,6 +203,12 @@ local docs = false
 -- event and the same screen space, so a single handler picks between them:
 -- a problem on this line wins, documentation fills the silence. Two competing
 -- handlers would race and the winner would depend on registration order.
+--
+-- CursorHold fires after 'updatetime' of no input and then not again until you
+-- move, which is exactly "the cursor has been sitting on this for a while".
+-- vim.g.popup_idle_ms in options.lua sets that wait; nothing here opens on a
+-- keystroke. In insert mode nothing opens at all: CursorHold is normal mode
+-- only, and CursorHoldI is deliberately left unused.
 local hold = vim.api.nvim_create_augroup("cursorhold-popup", { clear = true })
 
 local function refresh()
@@ -215,8 +227,9 @@ local function refresh()
   vim.api.nvim_create_autocmd("CursorHold", {
     group = hold,
     callback = function()
-      -- Never stack floats. If one is already open, do nothing; they close
-      -- themselves on CursorMoved, so the next pause finds a clear screen.
+      -- Never stack popups. If a floating window is already open, do
+      -- nothing; they close themselves on CursorMoved, so the next pause
+      -- finds a clear screen. relative ~= "" is what makes a window floating.
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         if vim.api.nvim_win_get_config(win).relative ~= "" then
           return

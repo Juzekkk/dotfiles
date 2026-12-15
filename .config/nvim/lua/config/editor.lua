@@ -82,7 +82,19 @@ require("conform").setup({
 -- One plugin instead of nvim-cmp plus five sources plus a snippet engine.
 -- Pinned to the 1.* tag so it downloads a prebuilt fuzzy matcher and nothing
 -- is compiled here.
-require("blink.cmp").setup({
+--
+-- NOTHING COVERS THE LINE WHILE YOU TYPE.
+-- blink's own defaults are quiet; the three things that write over the line
+-- you are editing were switched on here and are now off again:
+--   ghost text    grey preview typed into the buffer at the cursor
+--   signature     a window that opens as soon as you type an opening bracket
+--   documentation a second pane beside the menu
+-- The menu itself waits for vim.g.popup_idle_ms of stillness (options.lua).
+-- On demand, none of it waiting on a timer:
+--   <C-space>   menu, press again for documentation
+--   <C-s>       signature help, insert mode -- a Neovim LSP default, not blink
+--   <leader>ts  turn completion off altogether
+local blink_opts = {
   -- Read by the <leader>ts toggle in keymaps.lua. blink ANDs this with its own
   -- default condition, so a per-buffer vim.b.completion = false still works.
   enabled = function()
@@ -98,23 +110,46 @@ require("blink.cmp").setup({
   },
   appearance = { nerd_font_variant = "mono" },
   completion = {
-    -- VS Code behaviour: nothing preselected, docs appear on their own.
+    -- Nothing preselected, so a stray <CR> inserts a newline and not an item.
     list = { selection = { preselect = false, auto_insert = true } },
-    menu = { border = vim.g.ui_border, max_height = 12 },
+    menu = {
+      border = vim.g.ui_border,
+      max_height = 12,
+      auto_show_delay_ms = vim.g.popup_idle_ms,
+    },
     documentation = {
-      auto_show = true,
-      auto_show_delay_ms = 200,
+      auto_show = false, -- <C-space> a second time
       window = { border = vim.g.ui_border, max_width = 70, max_height = 16 },
     },
-    ghost_text = { enabled = true },
+    ghost_text = { enabled = false },
   },
   signature = {
-    enabled = true,
+    enabled = false, -- <C-s> in insert mode when you want it
     window = { border = vim.g.ui_border, max_width = 70, max_height = 8 },
   },
   sources = { default = { "lsp", "path", "snippets", "buffer" } },
   fuzzy = { implementation = "prefer_rust_with_warning" },
-})
+}
+
+-- auto_show_delay_ms arrived in blink.cmp 1.7. blink validates its options and
+-- aborts on a key it does not know, so an older revision pinned in
+-- nvim-pack-lock.json would stop the whole config loading rather than ignore
+-- one line. Validation runs before blink touches any state, so a second call
+-- with the key removed starts from clean ground. Falling back to a manual menu
+-- keeps the point of the change: nothing appears unless you ask for it.
+if not pcall(require("blink.cmp").setup, blink_opts) then
+  blink_opts.completion.menu.auto_show_delay_ms = nil
+  blink_opts.completion.menu.auto_show = false
+  require("blink.cmp").setup(blink_opts)
+  vim.schedule(function()
+    vim.notify(
+      "blink.cmp is older than 1.7 and has no menu delay.\n"
+        .. "The completion menu is manual for now: <C-space>.\n"
+        .. "Run  :lua vim.pack.update()  to get the delay.",
+      vim.log.levels.WARN
+    )
+  end)
+end
 
 --------------------------------------------------------------------------------
 -- gitsigns

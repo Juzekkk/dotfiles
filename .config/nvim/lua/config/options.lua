@@ -19,7 +19,17 @@ o.clipboard = "unnamedplus"
 o.splitright = true
 o.splitbelow = true
 o.scrolloff = 10
-o.updatetime = 250 -- also the delay before CursorHold popups appear
+-- HOW LONG THE CURSOR MUST SIT STILL BEFORE ANYTHING POPS UP.
+-- The diagnostic float, the documentation hover and the completion menu all
+-- read this one number, so nothing covers the line while you are still typing.
+-- Lower it if you want completion back sooner; the three move together.
+vim.g.popup_idle_ms = 800
+
+-- updatetime is what fires CursorHold, which is what opens the diagnostic
+-- float. The popup handler in lsp.lua is its only consumer in this config, so
+-- raising it slows nothing else down. It also sets how often the swap file is
+-- written, and 2s is still more often than Neovim's own 4s default.
+o.updatetime = vim.g.popup_idle_ms
 o.ignorecase = true
 o.smartcase = true
 
