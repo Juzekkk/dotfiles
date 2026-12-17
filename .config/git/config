@@ -1,0 +1,33 @@
+# ~/.config/git/config -- the git settings every machine shares.
+#
+# What is yours or this machine's is NOT here: name, email, signing key,
+# commit.gpgsign and gh's credential helper all live in ~/.gitconfig, which
+# install.sh writes (./install.sh git) and which is not in the repo. Git reads
+# this file first and ~/.gitconfig after it, so a setting there wins.
+#
+# `git config --global ...` writes to ~/.gitconfig, as long as that file
+# exists. If it did not, git would write here, into the repo; install.sh
+# creates it before anything else runs.
+
+[core]
+	editor = nvim
+	pager = delta
+	# The prompt runs `git status` before every prompt. This keeps a cache of
+	# untracked files, so it stays fast in a big repository.
+	untrackedCache = true
+	# Not core.fsmonitor here: it starts a background daemon in every
+	# repository git touches, plugin clones included, and the first status in
+	# each is slower. Turn it on per repository where the tree is huge:
+	#   git config core.fsmonitor true
+
+[init]
+	defaultBranch = main
+
+# Signing uses your SSH key, not GPG. Which key, and whether every commit is
+# signed, is per machine, in ~/.gitconfig: turning it on here would make every
+# commit fail on a machine that has no key yet.
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	# Your own key, so `git log --show-signature` can verify your commits.
+	allowedSignersFile = ~/.ssh/allowed_signers

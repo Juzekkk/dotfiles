@@ -65,11 +65,15 @@ MiniIcons.mock_nvim_web_devicons()
 -- Neovim 0.12 bundles parsers for c, lua, markdown, query, vim and vimdoc
 -- only, so python and rust genuinely need this plugin. Requires tree-sitter
 -- (the CLI) on PATH.
-require("nvim-treesitter").install({
+--
+-- A global, so that ~/dotfiles/install.sh can build the same list ahead of
+-- the first start and wait for it. install() itself runs in the background.
+vim.g.treesitter_parsers = {
   "bash", "c", "diff", "git_config", "gitcommit", "json", "lua", "luadoc",
   "markdown", "markdown_inline", "python", "query", "regex", "rust", "toml",
   "vim", "vimdoc", "yaml",
-})
+}
+require("nvim-treesitter").install(vim.g.treesitter_parsers)
 
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("treesitter-start", { clear = true }),

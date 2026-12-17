@@ -270,14 +270,15 @@ ts() {
 }
 
 ## trainenv: tmux session with three panes: shell, nvidia-smi, htop
+# Panes by id, not by number: tmux.conf counts windows and panes from 1.
 trainenv() {
     name="${1:-train}"
-    tmux new-session -d -s "$name"
-    tmux split-window -h -t "$name"
-    tmux split-window -v -t "$name"
-    tmux send-keys -t "$name:0.1" 'watch -n1 nvidia-smi' C-m
-    tmux send-keys -t "$name:0.2" 'htop' C-m
-    tmux select-pane -t "$name:0.0"
+    shell=$(tmux new-session -d -s "$name" -P -F '#{pane_id}') || return
+    gpu=$(tmux split-window -h -t "$shell" -P -F '#{pane_id}')
+    top=$(tmux split-window -v -t "$gpu" -P -F '#{pane_id}')
+    tmux send-keys -t "$gpu" 'watch -n1 nvidia-smi' C-m
+    tmux send-keys -t "$top" 'htop' C-m
+    tmux select-pane -t "$shell"
     tmux attach -t "$name"
 }
 
@@ -475,31 +476,13 @@ cmds() {
         awk '{print $1}'
 }
 
-## doctor: list tools this config uses that are missing, and how to install them
+## doctor: what this machine is missing (tools, links, git, plugins); changes nothing
+# The list is install.sh's own package table, so it cannot drift from what
+# the installer installs. The repo is wherever ~/.profile links to.
 doctor() {
-    missing=""
-    for t in fzf fd rg bat eza zoxide delta git stow tmux nvim tldr jq; do
-        has "$t" || missing="$missing $t"
-    done
-    has starship || has oh-my-posh || missing="$missing starship"
-
-    # fzf older than 0.48 has no `fzf --zsh` / `fzf --bash`, so the shells fall
-    # back to the distro key-binding scripts and lose the newer flags.
-    if has fzf && ! fzf --zsh </dev/null >/dev/null 2>&1; then
-        echo "fzf $(fzf --version | cut -d' ' -f1) is too old for shell integration (need 0.48+)."
-        echo "  ~/dotfiles/install.sh    installs a current one into ~/.local/bin"
-    fi
-
-    if [ -z "$missing" ]; then
-        echo "All tools present."
-        return 0
-    fi
-    echo "Missing:$missing"
-    if has pacman; then
-        echo "  sudo pacman -S --needed$missing"
-    elif has apt-get; then
-        echo "  ~/dotfiles/install.sh    (handles the fd/bat renames and the old fzf on Ubuntu)"
-    fi
+    _dotfiles=$(dirname "$(readlink -f "$HOME/.profile")")
+    [ -x "$_dotfiles/install.sh" ] || _dotfiles="$HOME/dotfiles"
+    "$_dotfiles/install.sh" --check
 }
 
 # Anything machine-specific: work hostnames, project paths, tokens. Not in the

@@ -118,10 +118,13 @@ command -v fnm    >/dev/null 2>&1 && eval "$(fnm env --use-on-cd --shell bash)"
 #------------------------------------------------------------------------------
 # Prompt
 #------------------------------------------------------------------------------
-# Same three steps as zsh, so both shells look alike on any machine.
-if command -v oh-my-posh >/dev/null 2>&1 && [ -r "$HOME/.config/ohmyposh/zen.toml" ]; then
-    eval "$(oh-my-posh init bash --config "$HOME/.config/ohmyposh/zen.toml")"
-elif command -v starship >/dev/null 2>&1; then
+# starship, from the same ~/.config/starship.toml as zsh, so both shells look
+# alike. Without it, a plain git-aware prompt.
+if command -v starship >/dev/null 2>&1; then
+    # A git command that runs past command_timeout (starship.toml) only
+    # leaves that part of the prompt out. Starship also prints a WARN line
+    # above the prompt each time; errors still show.
+    export STARSHIP_LOG=error
     eval "$(starship init bash)"
 else
     # __git_ps1 comes with bash-completion's git-prompt; skip the branch if not.

@@ -7,22 +7,25 @@ Needs Neovim **0.12+**.
 
 ## Install
 
-```bash
-mv ~/.config/nvim ~/.config/nvim.bak          # keep what you have
-mv ~/.local/share/nvim ~/.local/share/nvim.bak
-mv ~/.local/state/nvim ~/.local/state/nvim.bak
+Part of the dotfiles: `~/dotfiles/install.sh` links this folder into
+`~/.config/nvim` and installs everything under External tools below. To redo
+just the Neovim part (plugins, parsers, servers, formatters) and wait for it:
 
-cp -r ./nvim ~/.config/nvim
-nvim                                          # plugins clone, Mason installs servers
+```bash
+~/dotfiles/install.sh nvim        # the log is ~/.local/state/dotfiles/nvim.log
 ```
 
-Try it without committing first: `NVIM_APPNAME=nvim-new nvim`, with the config
-in `~/.config/nvim-new`.
+Without the installer Neovim does the same on its first start, in the
+background: expect noise while treesitter parsers build and Mason downloads
+servers. Then `:restart` and `:checkhealth`.
 
-Expect noise on the very first start while treesitter parsers build and Mason
-downloads servers. Then `:restart` and `:checkhealth`.
+Try it next to your own config first: copy this folder to
+`~/.config/nvim-new` and run `NVIM_APPNAME=nvim-new nvim`.
 
-Roll back: `rm -rf ~/.config/nvim && mv ~/.config/nvim.bak ~/.config/nvim`.
+`nvim-pack-lock.json` is in the repo, so every machine gets the same plugin
+versions. `:lua vim.pack.update()` moves them forward; commit the lockfile
+afterwards. Taking a plugin out of `init.lua` leaves it on disk and in the
+lockfile until `:lua vim.pack.del({ "name.nvim" })`.
 
 ## Then press `<leader>?`
 
@@ -40,25 +43,27 @@ Three more ways to find things without remembering any of it:
 
 ## External tools
 
-| Tool | For | Install |
+`install.sh` installs all of these; the table says where each one comes from.
+
+| Tool | For | From |
 |---|---|---|
-| `git` | vim.pack clones plugins | system |
-| `fzf`, `ripgrep` | the finder | system |
-| `tree-sitter` CLI | building parsers | `cargo install tree-sitter-cli` |
-| `lazygit` | `<leader>gg` | system |
-| `zoxide` | `<leader>fz` | system |
-| Nerd Font | file icons | nerdfonts.com |
+| `git` | vim.pack clones plugins | distro |
+| `fzf`, `ripgrep`, `fd` | the finder | distro; fzf upstream when older than 0.48 |
+| `tree-sitter` CLI 0.26.1+, a C compiler | building parsers | distro on Arch, upstream on Ubuntu |
+| `lazygit` | `<leader>gg` | distro, or upstream |
+| `zoxide` | `<leader>fz` | distro |
+| `wl-copy` or `xclip` | `clipboard=unnamedplus` | distro |
+| Nerd Font symbols | file icons | built into kitty 0.36+; otherwise nerdfonts.com |
 
-Language servers come from Mason (`:Mason`), with two exceptions:
+Language servers, formatters and the Rust debugger come from Mason.
+`install.sh nvim` reads what to install from the config itself: the servers in
+`ensure_installed` (`lua/config/lsp.lua`), every formatter in conform's list
+that is not on PATH yet, and codelldb. Two come from elsewhere:
 
-- **rust-analyzer**: `rustup component add rust-analyzer`. rustaceanvim
-  deliberately ignores Mason's copy, because it is built against a different
-  toolchain than your project.
-- **codelldb** for Rust debugging: `:MasonInstall codelldb`. That one Mason
-  does provide, and rustaceanvim finds it.
-
-Formatters, if you want format-on-save: `stylua`, `ruff`, `rustfmt`,
-`clang-format`, `shfmt`, `jq`.
+- **rust-analyzer** and **rustfmt**: from rustup (`install.sh toolchains`).
+  rustaceanvim deliberately ignores Mason's rust-analyzer, because it is built
+  against a different toolchain than your project.
+- **jq**: a distro package.
 
 ## Layout
 

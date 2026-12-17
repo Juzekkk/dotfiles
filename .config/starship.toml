@@ -1,0 +1,95 @@
+# ~/.config/starship.toml -- the prompt, for zsh and bash alike.
+#
+#     ~/dotfiles main*+ ⇡
+#   ❯                                                          12s
+#
+# Line 1: a Python mark while a virtualenv is active, the full path, the git
+#         branch, then the state of the tree: * changed, + staged, - deleted,
+#         > renamed, ? untracked, = conflict, ⇡⇣ ahead of or behind upstream.
+#         user@host only over ssh.
+# Line 2: ❯, red after a failed command. On the right, how long the last
+#         command took, once it took 5 s or more.
+#
+# After Enter both lines shrink to `❯ command` in zsh; that part is in .zshrc.
+# Colours are the terminal's own ANSI ones, so they follow its theme.
+#
+# Try a change without opening a new shell: `starship prompt` prints the prompt;
+# `starship explain` says what each piece is and how long it took.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+# How long the git commands behind the prompt may take, in ms (default 500).
+# Past that, the git part is left out of this one prompt. The first `git
+# status` in a big repository, or on a cold disk cache, can take longer.
+command_timeout = 1000
+format = """$username$hostname$python$directory$git_branch$git_commit$git_state$git_status
+$character"""
+right_format = '$cmd_duration'
+continuation_prompt = '[❯❯ ](purple)'
+
+[username]
+format = '[$user]($style)'
+style_user = 'bright-black'
+style_root = 'red'
+
+[hostname]
+format = '[@$hostname]($style) '
+style = 'bright-black'
+
+# Only for an active virtualenv, never just because a directory has .py files.
+[python]
+format = '[$symbol]($style)'
+symbol = '  '
+style = 'bright-blue'
+detect_extensions = []
+detect_files = []
+detect_folders = []
+
+[directory]
+format = '[$path]($style)[$read_only]($read_only_style)'
+style = 'blue'
+truncation_length = 0          # the whole path, never shortened
+truncate_to_repo = false
+read_only = ' ro'
+
+[git_branch]
+format = ' [$branch]($style)'
+style = 'bright-black'
+
+# Detached HEAD: the commit instead of a branch.
+[git_commit]
+format = ' [@$hash]($style)'
+style = 'bright-black'
+
+# Mid-rebase, mid-merge and the like.
+[git_state]
+format = ' [$state( $progress_current/$progress_total)]($style)'
+style = 'yellow'
+
+# Starship counts these separately: a deletion or a rename, staged or not,
+# shows up only as - or >, never as * or +.
+[git_status]
+format = '([$conflicted$modified$staged$deleted$renamed$untracked]($style))( [$ahead_behind](cyan))'
+style = 'bright-black'
+conflicted = '='
+modified = '*'
+staged = '+'
+deleted = '-'
+renamed = '>'
+untracked = '?'
+typechanged = ''
+stashed = ''
+ahead = '⇡'
+behind = '⇣'
+diverged = '⇣⇡'
+up_to_date = ''
+
+[cmd_duration]
+format = '[$duration]($style)'
+style = 'yellow'
+min_time = 5_000
+
+[character]
+success_symbol = '[❯](purple)'
+error_symbol = '[❯](red)'
