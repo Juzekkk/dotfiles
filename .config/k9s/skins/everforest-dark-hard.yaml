@@ -1,0 +1,106 @@
+# k9s in Everforest Dark Hard, the palette kitty and Neovim use
+# (.config/kitty/current-theme.conf). Picked by K9S_SKIN in
+# ~/.config/shell/common.sh, not by k9s's config.yaml: k9s rewrites that
+# file itself, so it stays out of the repo.
+#
+# Backgrounds are `default`, which is the terminal's own background.
+
+palette:
+  fg: &fg "#d3c6aa"
+  grey: &grey "#859289"
+  dim: &dim "#9da9a0"
+  bg: &bg "default"
+  bg_sel: &bg_sel "#464e53"
+  bg1: &bg1 "#374145"
+  red: &red "#e67e80"
+  orange: &orange "#e69875"
+  yellow: &yellow "#dbbc7f"
+  green: &green "#a7c080"
+  aqua: &aqua "#83c092"
+  blue: &blue "#7fbbb3"
+  purple: &purple "#d699b6"
+
+k9s:
+  body:
+    fgColor: *fg
+    bgColor: *bg
+    logoColor: *green
+  prompt:
+    fgColor: *fg
+    bgColor: *bg
+    suggestColor: *grey
+  help:
+    fgColor: *fg
+    bgColor: *bg
+    keyColor: *yellow
+    numKeyColor: *purple
+    sectionColor: *green
+  info:
+    fgColor: *orange
+    sectionColor: *fg
+  dialog:
+    fgColor: *fg
+    bgColor: *bg
+    buttonFgColor: *fg
+    buttonBgColor: *bg1
+    buttonFocusFgColor: "#272e33"
+    buttonFocusBgColor: *green
+    labelFgColor: *yellow
+    fieldFgColor: *fg
+  frame:
+    border:
+      fgColor: *bg_sel
+      focusColor: *green
+    menu:
+      fgColor: *fg
+      keyColor: *yellow
+      numKeyColor: *purple
+    crumbs:
+      fgColor: "#272e33"
+      bgColor: *bg1
+      activeColor: *green
+    status:
+      newColor: *blue
+      modifyColor: *aqua
+      addColor: *green
+      errorColor: *red
+      highlightColor: *orange
+      killColor: *grey
+      completedColor: *grey
+    title:
+      fgColor: *fg
+      bgColor: *bg
+      highlightColor: *orange
+      counterColor: *blue
+      filterColor: *purple
+  views:
+    charts:
+      bgColor: *bg
+      defaultDialColors: [*green, *red]
+      defaultChartColors: [*green, *red]
+    table:
+      fgColor: *fg
+      bgColor: *bg
+      cursorFgColor: *fg
+      cursorBgColor: *bg_sel
+      markColor: *yellow
+      header:
+        fgColor: *yellow
+        bgColor: *bg
+        sorterColor: *aqua
+    xray:
+      fgColor: *fg
+      bgColor: *bg
+      cursorColor: *bg_sel
+      graphicColor: *blue
+      showIcons: false
+    yaml:
+      keyColor: *blue
+      colonColor: *grey
+      valueColor: *fg
+    logs:
+      fgColor: *fg
+      bgColor: *bg
+      indicator:
+        fgColor: *fg
+        bgColor: *bg

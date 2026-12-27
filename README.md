@@ -16,7 +16,7 @@ GNU stow, installed by one script.
 .config/tmux/tmux.conf     tmux
 .config/git/               git settings every machine shares, and the global ignore
 .config/containers/        podman
-.config/kitty/ lazygit/ mpv/
+.config/kitty/ lazygit/ mpv/ k9s/
 install.sh                 set up a machine, or check one
 ```
 

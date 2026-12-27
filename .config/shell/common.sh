@@ -18,6 +18,8 @@ has() { command -v "$1" >/dev/null 2>&1; }
 #------------------------------------------------------------------------------
 export EDITOR=nvim VISUAL=nvim
 export SCRAPEGRAPHAI_TELEMETRY_ENABLED=false
+# k9s colours: ~/.config/k9s/skins/<name>.yaml, the same palette as kitty.
+export K9S_SKIN=everforest-dark-hard
 
 # LC_ALL overrides every other LC_* setting, including on the far side of an
 # ssh connection if the client forwards it. On a machine where the locale was
