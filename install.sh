@@ -12,7 +12,7 @@
 #   link        moves whatever is in the way to ~/.dotfiles-backup, then stows
 #   shell       zinit and its plugins, completions, zsh as the login shell
 #   podman      rootless containers: subordinate ids for your user
-#   git         name and email, SSH key, commit signing, GitHub login and keys
+#   git         name and email, SSH key (also for signing), GitHub login and keys
 #   toolchains  Rust (rustup, rust-analyzer)
 #   nvim        plugins, parsers, language servers, formatters, debuggers
 #
@@ -485,20 +485,19 @@ step_git() {
         ssh-keygen -t ed25519 -C "$email" -f "$key" </dev/tty # asks for a passphrase
     fi
     if [ ! -f "$key.pub" ]; then
-        say "no ~/.ssh/id_ed25519: commits stay unsigned (./install.sh git to change that)"
+        say "no ~/.ssh/id_ed25519: ./install.sh git creates one when you want it"
         return 0
     fi
 
-    # Signing is switched on here, per machine, and not in the repo's config:
-    # commit.gpgsign without a key would make every commit on a fresh machine
-    # fail. The format (ssh) and the allowed_signers path are in the repo.
+    # The key is ready for signing, but nothing is signed unless you ask:
+    # `git commit -S` once, or `git config commit.gpgsign true` in a repo to
+    # sign everything there. Deliberately not commit.gpgsign globally. The
+    # format (ssh) and the allowed_signers path are in the repo's git config.
     git config --global user.signingkey "$key.pub"
-    git config --global commit.gpgsign true
-    git config --global tag.gpgsign true
     # Lets `git log --show-signature` check your own signatures locally.
     line="$email namespaces=\"git\" $(cut -d' ' -f1,2 "$key.pub")"
     grep -qxF "$line" "$signers" 2>/dev/null || printf '%s\n' "$line" >>"$signers"
-    say "commits and tags signed with ${key/#$HOME/\~}.pub"
+    say "signing key: ${key/#$HOME/\~}.pub (git commit -S, or per repo: git config commit.gpgsign true)"
 
     # GitHub has to be told the key twice: once to accept it for ssh, once to
     # show your signed commits as Verified. Both need gh's extra scopes.
@@ -673,7 +672,6 @@ check() {
     [ -r "$DATA/zinit/zinit.git/zinit.zsh" ] || { say "zinit is not installed"; bad=1; }
     [ "$(getent passwd "$USER" | cut -d: -f7)" = "$(command -v zsh)" ] || { say "your login shell is not zsh"; bad=1; }
     [ -n "$(git config --global user.email 2>/dev/null)" ] || { say "git has no name and email"; bad=1; }
-    [ "$(git config --global commit.gpgsign 2>/dev/null)" = true ] || { say "commits are not signed"; bad=1; }
     [ -d "$DATA/nvim/site/pack/core/opt" ] || { say "Neovim plugins are not installed"; bad=1; }
 
     echo

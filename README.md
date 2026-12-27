@@ -46,7 +46,7 @@ run only does what is new or missing.
 | `link` | moves whatever is in the way to `~/.dotfiles-backup/<date>`, then stows |
 | `shell` | zinit and its plugins, completions, zsh as the login shell |
 | `podman` | rootless containers: subordinate ids for your user |
-| `git` | name and email, SSH key, commit signing, GitHub |
+| `git` | name and email, SSH key (also for signing), GitHub |
 | `toolchains` | Rust through rustup, with rust-analyzer |
 | `nvim` | plugins, treesitter parsers, language servers, formatters, debugger |
 
@@ -102,14 +102,14 @@ signing with SSH keys. What belongs to you or to the machine is in
 - **name and email**, asked once (or `--name`, `--email`)
 - **`~/.ssh/id_ed25519`**, one key for both pushing and signing, created only
   if you say yes, with a passphrase if you type one
-- **signing on**: `user.signingkey`, `commit.gpgsign`, `tag.gpgsign`, set once
-  the key exists. Not in the shared file, because signing without a key makes
-  every commit fail.
+- **`user.signingkey`**, set once the key exists. Signing itself stays off:
+  `git commit -S` signs one commit, `git config commit.gpgsign true` inside a
+  repo signs all of them there.
 - **`~/.ssh/allowed_signers`** with your own key, so `git log --show-signature`
   checks your commits locally
 - **GitHub**: gh logs in (or adds the two scopes it needs), switches to SSH,
   and uploads the key twice: once to push with, once as a signing key, which
-  is what makes your commits show as Verified
+  is what makes the commits you do sign show as Verified
 
 ## tmux
 

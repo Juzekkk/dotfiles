@@ -1,7 +1,7 @@
 # ~/.config/git/config -- the git settings every machine shares.
 #
-# What is yours or this machine's is NOT here: name, email, signing key,
-# commit.gpgsign and gh's credential helper all live in ~/.gitconfig, which
+# What is yours or this machine's is NOT here: name, email, signing key and
+# gh's credential helper all live in ~/.gitconfig, which
 # install.sh writes (./install.sh git) and which is not in the repo. Git reads
 # this file first and ~/.gitconfig after it, so a setting there wins.
 #
@@ -23,9 +23,9 @@
 [init]
 	defaultBranch = main
 
-# Signing uses your SSH key, not GPG. Which key, and whether every commit is
-# signed, is per machine, in ~/.gitconfig: turning it on here would make every
-# commit fail on a machine that has no key yet.
+# Signing uses your SSH key, not GPG, and only when asked: `git commit -S`,
+# or `git config commit.gpgsign true` inside a repo to sign all its commits.
+# Which key is per machine, in ~/.gitconfig.
 [gpg]
 	format = ssh
 [gpg "ssh"]
