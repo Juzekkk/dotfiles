@@ -165,7 +165,11 @@ map("n", "<leader>ts", function()
 end, { desc = "Completion" })
 map("n", "<leader>tw", function()
   vim.wo.wrap = not vim.wo.wrap
+  vim.notify("Line wrap: " .. (vim.wo.wrap and "on" or "off"))
 end, { desc = "Line wrap" })
+map("n", "<leader>tm", function()
+  require("render-markdown").buf_toggle()
+end, { desc = "Markdown: rendered / raw" })
 
 --------------------------------------------------------------------------------
 -- Terminal

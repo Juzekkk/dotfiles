@@ -131,7 +131,8 @@ Toggle <leader>t ~
 	<leader>tb		inline git blame
 	<leader>th		inlay hints
 	<leader>ts		completion
-	<leader>tw		line wrap
+	<leader>tw		line wrap (on in Markdown; off for wide tables)
+	<leader>tm		Markdown: rendered view / raw text
 <
 Rust <leader>r ~
 						*myconfig-rust*

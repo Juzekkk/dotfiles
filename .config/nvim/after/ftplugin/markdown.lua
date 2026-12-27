@@ -1,6 +1,7 @@
 -- Markdown
 vim.opt_local.wrap = true
 vim.opt_local.linebreak = true -- break on spaces, not mid-word
+vim.opt_local.breakindent = true -- wrapped list items stay indented
 vim.opt_local.conceallevel = 2 -- required by render-markdown
 vim.bo.shiftwidth = 2
 vim.bo.tabstop = 2

@@ -131,6 +131,8 @@ require("lualine").setup({
 --------------------------------------------------------------------------------
 -- Markdown
 --------------------------------------------------------------------------------
-require("render-markdown").setup({
-  win_options = { wrap = { default = true, rendered = false } },
-})
+-- Wrapping is not left to the plugin: it would set 'wrap' itself on every
+-- redraw and undo <leader>tw. after/ftplugin/markdown.lua turns wrap on;
+-- <leader>tw turns it off, for wide tables. <leader>tm switches the rendered
+-- view off and back on.
+require("render-markdown").setup({})
